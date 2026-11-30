@@ -45,4 +45,64 @@ export const MANUAL_LISTINGS: ManualListing[] = [
       'Incubator for founders of new AI governance organisations in Europe: co-founder matching, ~3 months building full-time on a stipend, then pitching for seed funding.',
     addedOn: '2026-11-09',
   },
+  {
+    // Careers for Animals asked EA Netherlands to share this call; added
+    // 30 November 2026. Teams of three or four each run a half-day career
+    // event (about 80 attendees) in their city in mid-June 2027, at about
+    // 4 hours a week from mid-January to mid-July. The Netherlands is one of
+    // five places; the others are kept in the location because the page
+    // names them together. The €2,500 stipend is per team, not per person,
+    // so it stays out of `pay`. A role, not a cohort you join to retrain:
+    // hence job, not programme.
+    url: 'https://www.careersforanimals.net/call/',
+    title: 'Local organiser: run a Careers for Animals event in your city (2027)',
+    employerName: 'Careers for Animals',
+    kind: 'job',
+    applyUrl:
+      'https://docs.google.com/forms/d/e/1FAIpQLSdA93yfXzIK3RPBJhBvgKGyowQO-t8xQQyMB4ktP5XKJziH3w/viewform',
+    location: 'Netherlands, Berlin, Brussels, London or the Rhine-Ruhr region',
+    country: 'NL',
+    deadline: '2026-12-22',
+    summary:
+      'Open call for local teams to organise a half-day Careers for Animals event in mid-June 2027: about 4 hours a week per person from mid-January to mid-July 2027. Event costs are covered, and each team gets a €2,500 stipend.',
+    addedOn: '2026-11-30',
+  },
+  {
+    // Careers for Animals asked EA Netherlands to share this; added
+    // 30 November 2026. The role description is a PDF on Google Drive
+    // (drive.google.com/file/d/1oxPsGnCH6n1ROV478Ay1QCRrxt7kWVFL), which this
+    // adapter cannot read — it gets only Drive's viewer page — and the
+    // organisation's site has no page for the volunteer roles. So the
+    // summary carries the PDF's facts, and the page read is the homepage.
+    // Both volunteer roles share that page and one apply form; the `role`
+    // query keeps their external ids apart. The PDF names no location (the
+    // flexibility it mentions is about hours), so none is given. The
+    // allowance is €5.75 an hour, the Dutch maximum volunteer allowance; it
+    // is left out of `pay`, where it would show as a salary.
+    url: 'https://www.careersforanimals.net/?role=event-formats',
+    title: 'Volunteer: generalist for new and online event formats',
+    employerName: 'Careers for Animals',
+    kind: 'job',
+    applyUrl:
+      'https://docs.google.com/forms/d/e/1FAIpQLSf2HvnI6aV-7KVrKd5hmpU6CP1HXJudomrbho6HfjmWu4GxCA/viewform',
+    deadline: '2026-12-22',
+    summary:
+      "Volunteer role on Careers for Animals' international team, at least 3 hours a week at flexible times: research and shape a new event format (such as an online event, or one for a specific audience) for the second cohort in autumn 2027, write its playbook and materials, and support local organisers who run it. Volunteer allowance of €5.75 an hour. Careers for Animals runs in-person career events for people who want to help animals, after two editions in the Netherlands.",
+    addedOn: '2026-11-30',
+  },
+  {
+    // The second of the two volunteer roles in the same PDF; see the entry
+    // above for why the homepage is the page read and why no location or
+    // pay is given. Added 30 November 2026.
+    url: 'https://www.careersforanimals.net/?role=promotion',
+    title: 'Volunteer: promotion and social media',
+    employerName: 'Careers for Animals',
+    kind: 'job',
+    applyUrl:
+      'https://docs.google.com/forms/d/e/1FAIpQLSf2HvnI6aV-7KVrKd5hmpU6CP1HXJudomrbho6HfjmWu4GxCA/viewform',
+    deadline: '2026-12-22',
+    summary:
+      "Volunteer role on Careers for Animals' international team, at least 3 hours a week at flexible times: write the LinkedIn and Instagram strategy and a promotion timeline per cohort, create and schedule posts for the main account, give local organisers ready-to-use promotion material, and help with the newsletter. Promotion for the first cohort starts around March 2027. Volunteer allowance of €5.75 an hour. Careers for Animals runs in-person career events for people who want to help animals, after two editions in the Netherlands.",
+    addedOn: '2026-11-30',
+  },
 ]
