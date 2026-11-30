@@ -70,7 +70,7 @@ import {
   meetsPromotionThreshold,
 } from './taxonomy'
 import { firstLine } from './lib/note'
-import { autoPublishes, type AutoPublishInput } from './sanity/promote'
+import { AUTO_PUBLISH_SOURCES, autoPublishes, type AutoPublishInput } from './sanity/promote'
 
 const noFlags: EmployerGateFlags = {
   e2g_allowlisted: false,
@@ -1081,6 +1081,10 @@ test('a role 80k or Probably Good lists, NL-eligible and above threshold, publis
 
 test('auto-publish needs the trusted board: the same role from any other source is reviewed', () => {
   assert.equal(autoPublishes({ ...trustedRole, listed_by_trusted_board: false }), false)
+})
+
+test('a listing a curator added by hand counts as trusted, like the EA boards', () => {
+  assert.ok((AUTO_PUBLISH_SOURCES as readonly string[]).includes('manual'))
 })
 
 test('auto-publish never overrides NL eligibility', () => {

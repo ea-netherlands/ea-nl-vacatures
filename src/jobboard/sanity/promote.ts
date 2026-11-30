@@ -8,7 +8,7 @@
  * Almost nothing is auto-published. The board's entire value rests on trust in
  * the listings, and the curation capacity is there. The exceptions are a
  * role that 80,000 Hours or Probably Good already lists, whose own curation
- * stands in for ours, and earning to give, whose mechanical gate already is
+ * stands in for ours (as does a curator's own hand-added listing), and earning to give, whose mechanical gate already is
  * the curation (see `autoPublishes`). Both go live without a curator.
  * Everything else lands as a draft in the review queue.
  */
@@ -32,8 +32,12 @@ import { isSanityConfigured, writeClient } from './client'
  *
  * Animal Advocacy Careers joined them the same month, also at James's request:
  * it curates animal advocacy roles the way the other two curate theirs.
+ *
+ * The manual source joined on 30 November 2026, at James's request: a curator
+ * only adds a listing by hand after vetting it, so the queue would re-check
+ * their own decision. The classifier's checks below still apply.
  */
-export const AUTO_PUBLISH_SOURCES = ['80000hours', 'probablygood', 'animal-advocacy-careers'] as const
+export const AUTO_PUBLISH_SOURCES = ['80000hours', 'probablygood', 'animal-advocacy-careers', 'manual'] as const
 
 export type AutoPublishInput = {
   nl_eligible: boolean
