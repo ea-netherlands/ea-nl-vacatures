@@ -12,6 +12,12 @@
 
 import type { ManualListing } from '../ingest/adapters/manual'
 
+/** EA Netherlands' own forms, as on ean-website's src/components/jobs/paths.ts */
+const HIRING_FORM =
+  'https://docs.google.com/forms/d/e/1FAIpQLSeyqG01QY-2A3hSJGBK9DW2cIJokn-67mJw35zOoWCeSjVn8w/viewform'
+const INCUBATOR_FORM =
+  'https://docs.google.com/forms/d/e/1FAIpQLScKAcj7_KeSNYtfX0AxyTiQklbafuYzMoDvgDUbRpX-a792ag/viewform'
+
 export const MANUAL_LISTINGS: ManualListing[] = [
   {
     // On none of 80,000 Hours, Probably Good or EA Opportunities as of
@@ -104,5 +110,108 @@ export const MANUAL_LISTINGS: ManualListing[] = [
     summary:
       "Volunteer role on Careers for Animals' international team, at least 3 hours a week at flexible times: write the LinkedIn and Instagram strategy and a promotion timeline per cohort, create and schedule posts for the main account, give local organisers ready-to-use promotion material, and help with the newsletter. Promotion for the first cohort starts around March 2027. Volunteer allowance of €5.75 an hour. Careers for Animals runs in-person career events for people who want to help animals, after two editions in the Netherlands.",
     addedOn: '2026-11-30',
+  },
+
+  // EA Netherlands' own 2027 hiring round, added 1 December 2026 at James's
+  // request: no source carries our roles, so the board never showed them.
+  // All seven point at the hiring page (or the incubator page); a `role`
+  // query keeps their external ids apart, as for Careers for Animals, because
+  // the page anchors are stripped when the URL is canonicalised. Facts are
+  // from the page's copy (ean-website src/components/jobs/hiring-copy.en.ts
+  // and incubator-copy.en.ts) as of PR #176. The board cannot parse hourly
+  // rates, so freelance pay is in the summary, not `pay`. Pay for part-time
+  // roles is the full-time figure, pro rata, as the page states it.
+  {
+    url: 'https://effectiefaltruisme.nl/en/join-our-team?role=events-and-community-manager',
+    title: 'Events and community manager',
+    employerName: 'EA Netherlands',
+    kind: 'job',
+    applyUrl: HIRING_FORM,
+    location: 'Amsterdam, Netherlands (hybrid)',
+    country: 'NL',
+    deadline: '2026-12-14',
+    pay: '€3,750–4,250 per month',
+    summary:
+      "Lead EA Netherlands' two 2027 conferences (EA Summit: Amsterdam on 10 April, about 200 people, and EAGxAmsterdam on 2–4 July, 500+ people) with the budget and the EAGx team, and run the community all year: the Amsterdam co-working office, unconferences, bridge events and online channels. 0.6–0.8 FTE, a 1-year contract from January or February 2027 with a view to extending; about €3,750–4,250 gross a month full-time, pro rata, plus 8% holiday allowance, or €35–45 an hour as a freelancer. Needs the right to work in the Netherlands. Rolling review.",
+    addedOn: '2026-12-01',
+  },
+  {
+    url: 'https://effectiefaltruisme.nl/en/join-our-team?role=eagx-and-summit-lead',
+    title: 'EAGx and Summit lead (freelance)',
+    employerName: 'EA Netherlands',
+    kind: 'job',
+    applyUrl: HIRING_FORM,
+    location: 'Amsterdam, Netherlands (hybrid)',
+    country: 'NL',
+    deadline: '2026-12-14',
+    summary:
+      "Temporary freelance role leading EA Netherlands' two 2027 conferences and nothing else: EA Summit: Amsterdam (10 April, about 200 people) and EAGxAmsterdam (2–4 July, 500+ people), with support from the co-directors and CEA's EAGx team. Set goals, hold the budget, pick and lead the EAGx team and volunteers, run venue and suppliers. About 0.6–1.0 FTE, January to August 2027, at €22–28 an hour. The alternative to the events and community manager role: one person leads the conferences. Needs the right to work in the Netherlands. Rolling review.",
+    addedOn: '2026-12-01',
+  },
+  {
+    url: 'https://effectiefaltruisme.nl/en/join-our-team?role=eagx-team',
+    title: 'EAGxAmsterdam 2027 team: production, content, admissions, communications or volunteers (freelance)',
+    employerName: 'EA Netherlands',
+    kind: 'job',
+    applyUrl: HIRING_FORM,
+    location: 'Amsterdam, Netherlands (hybrid)',
+    country: 'NL',
+    deadline: '2026-12-14',
+    summary:
+      'Five freelance roles running EAGxAmsterdam 2027 (2–4 July, 500+ people) with the conference lead: production (venue, AV, catering, about 250 hours), content (programme, speakers, about 270–300 hours), admissions (application review, about 180 hours), communications (promotion, social, ads, media, about 220 hours) and volunteers (about 50–60 hours). About February to July 2027, at €22–28 an hour. Needs the right to work in the Netherlands. Rolling review.',
+    addedOn: '2026-12-01',
+  },
+  {
+    url: 'https://effectiefaltruisme.nl/en/join-our-team?role=education-and-careers-officer',
+    title: 'Education and careers officer',
+    employerName: 'EA Netherlands',
+    kind: 'job',
+    applyUrl: HIRING_FORM,
+    location: 'Amsterdam, Netherlands (hybrid)',
+    country: 'NL',
+    deadline: '2027-01-17',
+    pay: '€3,750–4,250 per month',
+    summary:
+      'Run the EA Netherlands programmes that introduce people to effective altruism and help them into high-impact careers (the EA fellowship and career programmes). 0.6 FTE from January to the end of June 2027, extension depending on funding; about €3,750–4,250 gross a month full-time, pro rata, plus 8% holiday allowance, or €35–45 an hour as a freelancer. Needs the right to work in the Netherlands. Rolling review.',
+    addedOn: '2026-12-01',
+  },
+  {
+    url: 'https://effectiefaltruisme.nl/en/join-our-team?role=junior-generalist',
+    title: 'Junior generalist',
+    employerName: 'EA Netherlands',
+    kind: 'job',
+    applyUrl: HIRING_FORM,
+    location: 'Amsterdam, Netherlands (hybrid)',
+    country: 'NL',
+    deadline: '2027-01-17',
+    pay: '€24,000–28,000 per year',
+    summary:
+      "Work with EA Netherlands' co-directors on whatever matters most that month; suits someone early in their career who learns fast. 0.4–0.8 FTE for 6 to 12 months; €24,000–28,000 a year at 0.8 FTE, pro rata, plus 8% holiday allowance. Needs the right to work in the Netherlands. Rolling review.",
+    addedOn: '2026-12-01',
+  },
+  {
+    url: 'https://effectiefaltruisme.nl/en/incubator?role=incubator-lead',
+    title: 'Incubator lead (if funded)',
+    employerName: 'EA Netherlands',
+    kind: 'job',
+    applyUrl: INCUBATOR_FORM,
+    location: 'Netherlands',
+    country: 'NL',
+    deadline: '2026-12-14',
+    pay: '€6,000–7,000 per month',
+    summary:
+      "EA Netherlands is applying to Coefficient Giving (funding application due 18 December, decision expected by the end of April 2027) to start an incubator that launches new organisations and projects from the Netherlands, from policy to growth. It is looking for a lead with significant experience in the fields it would incubate in. Employed, full-time for 2–3 years if funded, at about €6,000–7,000 gross a month plus 8% holiday allowance. The same form also takes interest in incubator staff, founder and adviser roles. Rolling review.",
+    addedOn: '2026-12-01',
+  },
+  {
+    url: 'https://effectiefaltruisme.nl/en/join-our-team?role=office-and-community-volunteer',
+    title: 'Volunteer: office and community',
+    employerName: 'EA Netherlands',
+    kind: 'job',
+    location: 'Amsterdam, Netherlands',
+    country: 'NL',
+    summary:
+      "Volunteer role keeping EA Netherlands' Amsterdam co-working office running: welcome co-workers and help organise meetups and unconferences. 1–2 days a week from December 2026, with a €200 monthly volunteer allowance. Apply by email to info@effectiefaltruisme.nl and office@effectiefaltruisme.nl; rolling, no deadline.",
+    addedOn: '2026-12-01',
   },
 ]
