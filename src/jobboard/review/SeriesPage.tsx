@@ -27,6 +27,7 @@ import { postingEnabled } from '@jobboard/social/publish'
 import { amsterdamDate, CHANNEL_LABEL } from '@jobboard/social/store'
 import { EXPLAINER, type Series } from '@jobboard/social/explainer/series'
 import { trackFor, trackLabel } from '@jobboard/social/music'
+import { getPasted, type PastedReport } from '@jobboard/social/charity/pasted'
 
 const TABS = [
   { href: '/review/social/week', label: 'This week', key: 'week' },
@@ -114,6 +115,7 @@ function itemView(item: ExplainerItem | null): ExplainerItemView | null {
     caption: item.caption,
     flags: item.flags ?? [],
     guidance: item.guidance ?? null,
+    pastedAt: item.pastedAt ?? null,
     error: item.error,
   }
 }
@@ -145,8 +147,21 @@ const at = (date: string, c: ExplainerChannel, series: Series) =>
     timeZone: 'Europe/Amsterdam',
   })
 
-function Account({ post, channel, series }: { post: ExplainerPost; channel: ExplainerChannel; series: Series }) {
+function Account({
+  post,
+  channel,
+  series,
+  pasted,
+}: {
+  post: ExplainerPost
+  channel: ExplainerChannel
+  series: Series
+  pasted: PastedReport | null
+}) {
   const item = post[channel]
+  // The report text James pasted, back in its box, but only while the account is still on that charity.
+  const report =
+    pasted && item?.source && sourceKey(item.source) === pasted.charity ? { text: pasted.text, pastedAt: pasted.pastedAt } : null
   return (
     <section className={x.section}>
       <h2 className={x.heading}>
@@ -164,6 +179,7 @@ function Account({ post, channel, series }: { post: ExplainerPost; channel: Expl
         series={series.key}
         channel={channel}
         item={itemView(item)}
+        report={report}
         postingTime={`on ${at(post.postDate, channel, series)}`}
       />
       <Strip post={post} channel={channel} series={series} />
@@ -209,14 +225,18 @@ export async function SeriesPage({ series = EXPLAINER }: { series?: Series }) {
   const lastWeek = addDays(date, -7)
   let post: ExplainerPost | null = null
   let todays: ExplainerPost | null = null
+  let pasted: Partial<Record<ExplainerChannel, PastedReport | null>> = {}
   let storeError: string | null = null
   try {
-    ;[post, todays] = await Promise.all([
+    let pastes: (PastedReport | null)[]
+    ;[post, todays, pastes] = await Promise.all([
       getExplainer(date, series),
       EXPLAINER_CHANNELS.some((c) => amsterdamDate(explainerPostAt(lastWeek, c, series)) === today)
         ? getExplainer(lastWeek, series)
         : null,
+      Promise.all(EXPLAINER_CHANNELS.map((c) => (charity ? getPasted(date, c) : null))),
     ])
+    pasted = Object.fromEntries(EXPLAINER_CHANNELS.map((c, i) => [c, pastes[i]]))
   } catch (err) {
     storeError = (err as Error).message
   }
@@ -266,7 +286,7 @@ export async function SeriesPage({ series = EXPLAINER }: { series?: Series }) {
           Can’t read or save {series.plural}: {storeError}
         </div>
       ) : post ? (
-        EXPLAINER_CHANNELS.map((c) => <Account key={c} post={post} channel={c} series={series} />)
+        EXPLAINER_CHANNELS.map((c) => <Account key={c} post={post} channel={c} series={series} pasted={pasted[c] ?? null} />)
       ) : (
         <ExplainerFirstDraft day={`the week of ${day}`} series={series.key} />
       )}

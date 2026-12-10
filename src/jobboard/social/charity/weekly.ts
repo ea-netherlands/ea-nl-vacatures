@@ -39,6 +39,7 @@ import { amsterdamDate } from '../store'
 import { approvers } from '../weekly'
 import { asCandidate, reportTexts, topCharities, type Charity, type Report } from './catalogue'
 import { draftCharity } from './draft'
+import { pastedFor, type PastedReport } from './pasted'
 
 type History = Awaited<ReturnType<typeof seriesHistory>>
 
@@ -94,11 +95,11 @@ async function draftOne(
   charity: Charity,
   channel: ExplainerChannel,
   postDate: string,
-  pasted: string | undefined,
+  pasted: PastedReport | null,
   guidance: string | undefined,
-): Promise<Pick<ExplainerItem, 'source' | 'topic' | 'slides' | 'caption' | 'flags' | 'guidance' | 'error'>> {
+): Promise<Pick<ExplainerItem, 'source' | 'topic' | 'slides' | 'caption' | 'flags' | 'guidance' | 'pastedAt' | 'error'>> {
   const { read, problems } = pasted
-    ? { read: [{ ...charity.reports[0], text: pasted.slice(0, 90_000) }], problems: [] as string[] }
+    ? { read: [{ ...charity.reports[0], text: pasted.text }], problems: [] as string[] }
     : await reportTexts(charity)
   const source: SourceRef = ref(asCandidate(charity, read[0]))
   const draft = await draftCharity(charity, source, read, { channel, postDate, guidance })
@@ -109,6 +110,7 @@ async function draftOne(
     caption: draft.caption,
     flags: [...labelFlag(charity, read[0]), ...problems, ...draft.flags],
     guidance: guidance || null,
+    pastedAt: pasted?.pastedAt ?? null,
     error: null,
   }
 }
@@ -120,8 +122,11 @@ async function draftOne(
  * - `channel` + `force`: redraft that account's draft;
  * - `source`: from that charity instead ("Use this one", and Redraft);
  * - `pass`: move on to the next charity this week ("Not this one");
- * - `pasted`: the report's text, pasted by James, for a report the server can't fetch;
+ * - `pasted`: the report's text, pasted by James, for a report the server can't fetch.
+ *   Kept (./pasted.ts), so a later redraft of the same charity reads it too; an
+ *   empty string drops it, and the evaluator's site is read again;
  * - `guidance`: James's note for the model on this draft ("Redraft with guidance").
+ *   Goes with the pasted text when both are given (10 Dec 2026).
  */
 export async function draftCharityWeek(options: {
   channel?: ExplainerChannel
@@ -178,6 +183,8 @@ export async function draftCharityWeek(options: {
     const named = chosen ?? (options.pasted ? current : undefined)
     if (options.pasted && !named) throw new Error('Pick the charity first, then paste its report.')
     const tries = named ? [named] : queue.slice(0, 5)
+    // Only for the one charity James is looking at; the cron's walk down the rotation reads the sites.
+    const pasted = named ? await pastedFor(postDate, channel, key(named.slug), options.pasted) : null
     const base = { ...BASE, generatedAt: new Date().toISOString() }
     const skipped: string[] = []
     let item: ExplainerItem | null = null
@@ -186,7 +193,7 @@ export async function draftCharityWeek(options: {
       first ??= charity
       log(`${channel}: drafting ${charity.name}`)
       try {
-        const drafted = await draftOne(charity, channel, postDate, named ? options.pasted : undefined, options.guidance)
+        const drafted = await draftOne(charity, channel, postDate, pasted, options.guidance)
         taken.add(key(charity.slug))
         item = { ...base, ...drafted, suggestions: [], error: skipped.length ? skipped.join(' ') : null }
         break
@@ -203,7 +210,9 @@ export async function draftCharityWeek(options: {
             slides: null,
             caption: null,
             flags: [],
-            error: `Drafting failed: ${message} If the evaluator’s site turns automated readers away, open the report yourself and paste its text below.`,
+            error: pasted
+              ? `Drafting from the report text you pasted failed: ${message}`
+              : `Drafting failed: ${message} If the evaluator’s site turns automated readers away, open the report yourself and paste its text below.`,
           }
         }
       }

@@ -21,6 +21,7 @@ import {
 } from '@jobboard/social/explainer/store'
 import { draftExplainer, nextExplainerTime } from '@jobboard/social/explainer/weekly'
 import { draftCharityWeek } from '@jobboard/social/charity/weekly'
+import { PASTE_MIN } from '@jobboard/social/charity/pasted'
 import { isSeriesKey, SERIES } from '@jobboard/social/explainer/series'
 import { amsterdamDate } from '@jobboard/social/store'
 import { lockedForEditing } from '@jobboard/social/once'
@@ -85,14 +86,15 @@ export async function POST(request: Request) {
   const channel = isExplainerChannel(body.channel) ? body.channel : undefined
   try {
     if (body.action === 'draft' && series.key === 'charity') {
-      const pasted = str(body.pasted).trim()
-      if (pasted && pasted.length < 1500) return fail('That is too little text to be the report. Paste the whole page.')
+      // Absent: reuse what was pasted before. Empty: James emptied the box, so read the evaluator's site.
+      const pasted = typeof body.pasted === 'string' ? body.pasted.trim() : undefined
+      if (pasted && pasted.length < PASTE_MIN) return fail('That is too little text to be the report. Paste the whole page.')
       const { post } = await draftCharityWeek({
         channel,
         force: Boolean(channel),
         source: typeof body.source === 'string' ? body.source : undefined,
         pass: body.pass === true,
-        pasted: pasted || undefined,
+        pasted,
         guidance: str(body.guidance).trim().slice(0, 1500) || undefined,
       })
       return NextResponse.json({ ok: true, post })
