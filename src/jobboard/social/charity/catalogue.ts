@@ -84,6 +84,37 @@ async function get(http: Http, url: string): Promise<string> {
   return res.text()
 }
 
+/**
+ * A report's text. Most are web pages; some links serve a PDF without saying
+ * so in the address (Founders Pledge's /research/fp-mental-health redirects to
+ * one), and reading that as HTML gave the model raw PDF bytes (10 Dec 2026).
+ */
+async function getReport(http: Http, url: string): Promise<string> {
+  let res: Response
+  try {
+    res = await http(url, {
+      headers: { 'user-agent': UA, accept: 'text/html,application/pdf;q=0.9' },
+      signal: AbortSignal.timeout(30_000),
+    })
+  } catch (err) {
+    throw new CatalogueError(`Couldn’t reach ${new URL(url).host}: ${(err as Error).message}`)
+  }
+  if (!res.ok) throw new CatalogueError(`${new URL(url).host} answered ${res.status} for ${url}`)
+  const bytes = new Uint8Array(await res.arrayBuffer())
+  if (isPdf(res.headers.get('content-type'), bytes)) {
+    try {
+      const { extractText } = await import('unpdf')
+      return (await extractText(bytes, { mergePages: true })).text
+    } catch (err) {
+      throw new CatalogueError(`${url} is a PDF the server couldn’t read: ${(err as Error).message}`)
+    }
+  }
+  return htmlToText(body(new TextDecoder().decode(bytes)))
+}
+
+export const isPdf = (contentType: string | null, bytes: Uint8Array) =>
+  /application\/pdf/i.test(contentType ?? '') || String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-'
+
 /** A page's <main>, without HTML comments (the theme leaves commented-out links in). */
 function mainOf(html: string): string {
   const start = html.indexOf('<main')
@@ -251,7 +282,7 @@ export async function reportTexts(
   for (const report of c.reports.slice(0, 5)) {
     if (read.length === 3) break
     try {
-      const text = htmlToText(body(await get(http, report.url))).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n')
+      const text = (await getReport(http, report.url)).replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n')
       if (text.length < MIN_REPORT) problems.push(`${report.url} came back almost empty, so it wasn’t used.`)
       else read.push({ ...report, text: text.slice(0, 45_000) })
     } catch (err) {

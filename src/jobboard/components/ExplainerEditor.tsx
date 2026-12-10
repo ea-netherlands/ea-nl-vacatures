@@ -9,6 +9,8 @@
  * /review/social/charity uses the same editor with `series="charity"`: the
  * source is one of Doneer Effectief's top charities, and instead of a Forum
  * link James can paste the evaluator's report when its site can't be read.
+ * The pasted report and his guidance sit in one box and go to the model
+ * together; the server keeps the report for the next redraft (10 Dec 2026).
  */
 
 import { useRouter } from 'next/navigation'
@@ -34,10 +36,14 @@ export type ExplainerItemView = {
   caption: string | null
   flags: string[]
   guidance: string | null
+  /** Charity deep dives: when the report text this draft was written from was pasted, if it was. */
+  pastedAt: string | null
   error: string | null
 }
 
 const LIMIT = { headline: 80, sub: 160, heading: 70, body: 300 }
+/** As the server's PASTE_MIN (social/charity/pasted.ts), which this client file can't import. */
+const PASTE_MIN = 1500
 const CAPTION_LIMIT: Record<Channel, number> = { linkedinPersonal: 3000, instagram: 2200 }
 
 async function send(payload: Record<string, unknown>) {
@@ -78,6 +84,9 @@ const sourceLine = (src: SourceView) =>
       : 'Centre for Effective Altruism on Instagram'
 
 const NOUN: Record<SeriesKey, string> = { explainer: 'explainer', charity: 'deep dive' }
+
+const pastedDay = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' })
 
 function Field({
   label,
@@ -130,6 +139,7 @@ export function ExplainerFromLink({ channel: fixed, replacing }: { channel?: Cha
   const [url, setUrl] = useState('')
   const [author, setAuthor] = useState('')
   const [summarise, setSummarise] = useState(false)
+  const [guidance, setGuidance] = useState('')
   return (
     <details className={x.more}>
       <summary>Draft from a Forum link</summary>
@@ -170,6 +180,17 @@ export function ExplainerFromLink({ channel: fixed, replacing }: { channel?: Cha
         <input type="checkbox" checked={summarise} onChange={(e) => setSummarise(e.target.checked)} /> If it’s a
         linkpost, summarise it in our own words with a credit and link
       </label>
+      <label className={s.noteField}>
+        <span className={s.noteLabel}>Guidance (optional)</span>
+        <textarea
+          className={u.suggestTextarea}
+          rows={3}
+          maxLength={1500}
+          placeholder="For example: the Anthropic IPO is the day this goes live, so reference it to make the relevance clear."
+          value={guidance}
+          onChange={(e) => setGuidance(e.target.value)}
+        />
+      </label>
       <div className={s.actions}>
         <button
           className={`${u.btn} ${u.btnSolid}`}
@@ -177,7 +198,7 @@ export function ExplainerFromLink({ channel: fixed, replacing }: { channel?: Cha
           onClick={() =>
             act(
               'link',
-              { action: 'draft', channel, link: { url, summarise, author } },
+              { action: 'draft', channel, link: { url, summarise, author }, guidance: guidance.trim() || undefined },
               replacing
                 ? 'Draft this account’s explainer from this post instead? The current slides and caption, and your edits, will be replaced.'
                 : undefined,
@@ -185,45 +206,6 @@ export function ExplainerFromLink({ channel: fixed, replacing }: { channel?: Cha
           }
         >
           {busy === 'link' ? 'Drafting…' : `Draft for ${ACCOUNT_LABEL[channel]}`}
-        </button>
-      </div>
-      {error ? <p className={s.error}>{error}</p> : null}
-    </details>
-  )
-}
-
-/**
- * Drafts a charity's deep dive from report text James pastes. Some
- * evaluators' sites (GiveWell's) turn automated readers away, so the server
- * can't fetch the report; James can open it and paste it here.
- */
-export function CharityFromPaste({ channel, charity }: { channel: Channel; charity: string }) {
-  const { busy, error, act } = useAct()
-  const [text, setText] = useState('')
-  return (
-    <details className={x.more}>
-      <summary>Draft from pasted report text</summary>
-      <p className={s.hint}>
-        If the evaluator’s site can’t be read automatically, open the report on {charity}, select all, copy, and paste
-        it here. The deep dive is written from what you paste, summarised in our own words and credited as usual.
-      </p>
-      <label className={s.noteField}>
-        <span className={s.noteLabel}>The report’s text</span>
-        <textarea className={u.suggestTextarea} rows={8} value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
-      <div className={s.actions}>
-        <button
-          className={`${u.btn} ${u.btnSolid}`}
-          disabled={busy !== null || text.trim().length < 1500}
-          onClick={() =>
-            act(
-              'paste',
-              { action: 'draft', series: 'charity', channel, pasted: text },
-              'Draft this account’s deep dive from the pasted text? Any current slides and caption, and your edits, will be replaced.',
-            )
-          }
-        >
-          {busy === 'paste' ? 'Drafting…' : `Draft for ${ACCOUNT_LABEL[channel]}`}
         </button>
       </div>
       {error ? <p className={s.error}>{error}</p> : null}
@@ -260,18 +242,23 @@ export function ExplainerFirstDraft({ day, series = 'explainer' }: { day: string
 export function ExplainerEditor({
   channel,
   item,
+  report: savedReport = null,
   postingTime,
   series = 'explainer',
 }: {
   series?: SeriesKey
   channel: Channel
   item: ExplainerItemView | null
+  /** Charity deep dives: the report text James pasted for this charity, kept by the server. */
+  report?: { text: string; pastedAt: string } | null
   postingTime: string
 }) {
   const { busy, error, act } = useAct()
   const [slides, setSlides] = useState(item?.slides ?? null)
   const [caption, setCaption] = useState(item?.caption ?? null)
-  const [guidance, setGuidance] = useState('')
+  // Both boxes open with what this draft was written from, so a redraft changes only what James changes.
+  const [guidance, setGuidance] = useState(item?.guidance ?? '')
+  const [report, setReport] = useState(savedReport?.text ?? '')
   const editable = item?.status === 'draft'
   const dirty =
     JSON.stringify(slides) !== JSON.stringify(item?.slides ?? null) || caption !== (item?.caption ?? null)
@@ -300,6 +287,30 @@ export function ExplainerEditor({
   const setPoint = (i: number, field: 'heading' | 'body', value: string) =>
     slides && setSlides({ ...slides, points: slides.points.map((p, j) => (j === i ? { ...p, [field]: value } : p)) })
   const swapWarning = `Draft this account’s ${noun} from this ${charity ? 'charity' : 'source'} instead? The current slides and caption, and your edits, will be replaced.`
+
+  // Every redraft takes what's in the guidance box and, for a charity, the report box. The
+  // report goes only when changed: the server already has the saved one, and an emptied box
+  // tells it to read the evaluator's site again.
+  const reportChanged = report.trim() !== (savedReport?.text ?? '').trim()
+  const reportShort = report.trim().length > 0 && report.trim().length < PASTE_MIN
+  const usingPaste = charity && report.trim().length >= PASTE_MIN
+  const redraft = () =>
+    send(
+      'draft',
+      {
+        source: item.source?.key,
+        guidance: guidance.trim() || undefined,
+        ...(charity && reportChanged ? { pasted: report } : {}),
+      },
+      `Rewrite the slides and caption from ${usingPaste ? 'the report text you pasted' : 'the same source'}${guidance.trim() ? ', following your guidance' : ''}? Your edits will be lost.`,
+    )
+  const redraftLabel = guidance.trim()
+    ? 'Redraft with this guidance'
+    : charity && reportChanged
+      ? report.trim()
+        ? 'Redraft from this report text'
+        : 'Redraft from the evaluator’s site'
+      : 'Redraft'
 
   return (
     <>
@@ -352,10 +363,9 @@ export function ExplainerEditor({
               </button>
               <button
                 className={`${u.btn} ${u.btnGhost}`}
-                disabled={busy !== null || !item.source}
-                onClick={() =>
-                  send('draft', { source: item.source?.key }, 'Rewrite the slides and caption from the same source? Your edits will be lost.')
-                }
+                disabled={busy !== null || !item.source || reportShort}
+                title={reportShort ? 'The report text below is too short' : undefined}
+                onClick={redraft}
               >
                 {busy === 'draft' ? 'Working…' : 'Redraft'}
               </button>
@@ -395,20 +405,35 @@ export function ExplainerEditor({
                 onChange={(e) => setGuidance(e.target.value)}
               />
             </label>
-            {item.guidance ? <p className={s.hint}>This draft followed: “{item.guidance}”</p> : null}
+            {item.guidance && guidance.trim() !== item.guidance ? (
+              <p className={s.hint}>This draft followed: “{item.guidance}”</p>
+            ) : null}
+            {charity ? (
+              <>
+                <p className={s.hint}>
+                  {savedReport
+                    ? `You pasted this on ${pastedDay(savedReport.pastedAt)}. ${item.pastedAt ? 'This draft was written from it, and every' : 'Every'} redraft uses it, with your guidance if you add some. Edit it or paste a different report; empty the box to read the evaluator’s site instead.`
+                    : `If the evaluator’s site can’t be read automatically, open the report on ${item.source.title}, select all, copy, and paste it here. It’s summarised in our own words and credited as usual, and every redraft uses it, with your guidance if you add some.`}
+                </p>
+                <label className={s.noteField}>
+                  <span className={s.noteLabel}>The report’s text</span>
+                  <textarea
+                    className={u.suggestTextarea}
+                    rows={report ? 8 : 4}
+                    value={report}
+                    onChange={(e) => setReport(e.target.value)}
+                  />
+                </label>
+                {reportShort ? <p className={s.error}>That is too little text to be the report. Paste the whole page.</p> : null}
+              </>
+            ) : null}
             <div className={s.actions}>
               <button
                 className={`${u.btn} ${u.btnSubtle}`}
-                disabled={busy !== null || !guidance.trim()}
-                onClick={() =>
-                  send(
-                    'draft',
-                    { source: item.source?.key, guidance },
-                    'Rewrite the slides and caption from the same source, following your guidance? Your edits will be lost.',
-                  )
-                }
+                disabled={busy !== null || reportShort || (!guidance.trim() && !(charity && reportChanged))}
+                onClick={redraft}
               >
-                {busy === 'draft' ? 'Working…' : 'Redraft with this guidance'}
+                {busy === 'draft' ? 'Working…' : redraftLabel}
               </button>
             </div>
           </div>
@@ -442,7 +467,6 @@ export function ExplainerEditor({
         </details>
       ) : null}
 
-      {editable && charity && item.source ? <CharityFromPaste channel={channel} charity={item.source.title} /> : null}
       {editable && !charity ? <ExplainerFromLink channel={channel} replacing /> : null}
 
       {slides ? (

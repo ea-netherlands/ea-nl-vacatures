@@ -53,6 +53,8 @@ export type ExplainerItem = {
   caption: string | null
   /** James's note for the model on the latest draft, if he redrafted with guidance. */
   guidance?: string | null
+  /** Charity deep dives: when the report text this draft was written from was pasted, if it was (../charity/pasted.ts). */
+  pastedAt?: string | null
   /** Things to check before approving: US-only figures, dates, claims the model wasn't sure of. */
   flags: string[]
   generatedAt: string | null

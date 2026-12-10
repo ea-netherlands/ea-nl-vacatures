@@ -4,7 +4,7 @@ import { CHARITY } from '../explainer/series'
 import { explainerSlidePaths, explainerSlides } from '../explainer/slides'
 import type { ExplainerItem } from '../explainer/store'
 import { explainerPostAt, nextExplainerTime } from '../explainer/weekly'
-import { asCandidate, causeLinks, charityLinks, isLogoUrl, parseCharity, reportFrom, type Charity } from './catalogue'
+import { asCandidate, causeLinks, charityLinks, isLogoUrl, isPdf, parseCharity, reportFrom, reportTexts, type Charity } from './catalogue'
 import { composeCaption } from './draft'
 import { rotation } from './weekly'
 
@@ -152,4 +152,42 @@ test('a charity’s logo: only an upload on Doneer Effectief’s own site', () =
   assert.equal(parseCharity(html('https://elsewhere.example/logo.png'), 'https://doneereffectief.nl/toporganisatie/x/')!.logoUrl, null)
   assert.equal(parseCharity(page('<h1>Bandhan</h1>'), 'https://doneereffectief.nl/toporganisatie/bandhan/')!.logoUrl, null)
   assert.equal(isLogoUrl('https://doneereffectief.nl/wp-content/uploads/../../secret.png'), false)
+})
+
+/** A one-page PDF with these lines of text, built by hand so the test needs no file. */
+function tinyPdf(lines: string[]): Uint8Array<ArrayBuffer> {
+  const content = `BT /F1 10 Tf 40 760 Td 12 TL ${lines.map((l) => `(${l}) Tj T*`).join(' ')} ET`
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]
+  let pdf = '%PDF-1.4\n'
+  const offsets = objects.map((body, i) => {
+    const at = pdf.length
+    pdf += `${i + 1} 0 obj\n${body}\nendobj\n`
+    return at
+  })
+  const xref = pdf.length
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return new TextEncoder().encode(pdf)
+}
+
+test('a report link that serves a PDF is read as a PDF, not as raw bytes (Founders Pledge, 10 Dec 2026)', async () => {
+  const lines = Array.from({ length: 60 }, (_, i) => `StrongMinds line ${i}: group interpersonal therapy for depression.`)
+  const pdf = tinyPdf(lines)
+  assert.equal(isPdf(null, pdf), true)
+  assert.equal(isPdf('application/pdf', new Uint8Array()), true)
+  assert.equal(isPdf('text/html; charset=utf-8', new TextEncoder().encode('<html>')), false)
+
+  const http = (async () =>
+    new Response(pdf, { status: 200, headers: { 'content-type': 'application/pdf' } })) as unknown as typeof fetch
+  const c = { ...charity('strongminds', 'Mental health'), reports: [{ url: 'https://founderspledge.com/research/fp-mental-health', evaluator: 'Founders Pledge' }] }
+  const { read } = await reportTexts(c, http)
+  assert.equal(read.length, 1)
+  assert.match(read[0].text, /StrongMinds line 59: group interpersonal therapy/)
+  assert.doesNotMatch(read[0].text, /%PDF|endobj|stream/)
 })
